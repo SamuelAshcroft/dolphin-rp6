@@ -85,7 +85,6 @@ class EmulationActivity : AppCompatActivity(), ThemeProvider {
     private var paths: Array<String>? = null
     private var riivolution = false
     private var launchSystemMenu = false
-    private var menuToastShown = false
 
     private var skylanderData = Skylander(-1, -1, "Slot")
     private var infinityFigureData = Figure(-1, "Position")
@@ -266,7 +265,6 @@ class EmulationActivity : AppCompatActivity(), ThemeProvider {
         outState.apply {
             putStringArray(EXTRA_SELECTED_GAMES, paths)
             putBoolean(EXTRA_USER_PAUSED_EMULATION, hasUserPausedEmulation)
-            putBoolean(EXTRA_MENU_TOAST_SHOWN, menuToastShown)
             putInt(EXTRA_SKYLANDER_SLOT, skylanderSlot)
             putInt(EXTRA_SKYLANDER_ID, skylanderData.id)
             putInt(EXTRA_SKYLANDER_VAR, skylanderData.variant)
@@ -282,7 +280,6 @@ class EmulationActivity : AppCompatActivity(), ThemeProvider {
         savedInstanceState.apply {
             paths = getStringArray(EXTRA_SELECTED_GAMES)
             hasUserPausedEmulation = getBoolean(EXTRA_USER_PAUSED_EMULATION)
-            menuToastShown = savedInstanceState.getBoolean(EXTRA_MENU_TOAST_SHOWN)
             skylanderSlot = savedInstanceState.getInt(EXTRA_SKYLANDER_SLOT)
             skylanderData = Skylander(
                 savedInstanceState.getInt(EXTRA_SKYLANDER_ID),
@@ -338,12 +335,6 @@ class EmulationActivity : AppCompatActivity(), ThemeProvider {
     }
 
     fun onTitleChanged() {
-        if (!menuToastShown) {
-            // The reason why this doesn't run earlier is because we want to be sure the boot succeeded.
-            Toast.makeText(this, R.string.emulation_menu_help, Toast.LENGTH_LONG).show()
-            menuToastShown = true
-        }
-
         try {
             title = NativeLibrary.GetCurrentTitleDescription()
 
@@ -362,14 +353,16 @@ class EmulationActivity : AppCompatActivity(), ThemeProvider {
     }
 
     override fun onBackPressed() {
-        if (!closeSubmenu()) {
-            toggleMenu()
+        // Back should not expose Dolphin's technical menu during gameplay.
+        // The menu remains accessible through the configurable Emulation Menu hotkey.
+        if (menuVisible && !closeSubmenu()) {
+            closeMenu()
         }
     }
 
     override fun onKeyLongPress(keyCode: Int, event: KeyEvent): Boolean {
         if (keyCode == KeyEvent.KEYCODE_BACK) {
-            emulationFragment!!.stopEmulation()
+            // Do not let a long press unexpectedly stop emulation.
             return true
         }
         return super.onKeyLongPress(keyCode, event)
@@ -1062,7 +1055,6 @@ class EmulationActivity : AppCompatActivity(), ThemeProvider {
         const val EXTRA_RIIVOLUTION = "Riivolution"
         const val EXTRA_SYSTEM_MENU = "SystemMenu"
         const val EXTRA_USER_PAUSED_EMULATION = "sUserPausedEmulation"
-        const val EXTRA_MENU_TOAST_SHOWN = "MenuToastShown"
         const val EXTRA_SKYLANDER_SLOT = "SkylanderSlot"
         const val EXTRA_SKYLANDER_ID = "SkylanderId"
         const val EXTRA_SKYLANDER_VAR = "SkylanderVar"
