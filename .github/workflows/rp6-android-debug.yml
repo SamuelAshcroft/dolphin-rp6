@@ -43,8 +43,10 @@ jobs:
           SDKMANAGER="$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
           test -x "$SDKMANAGER"
           yes | "$SDKMANAGER" --licenses > /dev/null || true
-          "$SDKMANAGER" --install \
-            "platforms;android-37" \
+          # API 37 is published as android-37.0, not android-37.
+          # Canary channel includes the Android 17 platform and newer NDK packages.
+          "$SDKMANAGER" --channel=3 --install \
+            "platforms;android-37.0" \
             "build-tools;36.0.0" \
             "ndk;30.0.15729638" \
             "cmake;3.31.6"
