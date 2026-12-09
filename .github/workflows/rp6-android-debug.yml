@@ -1,0 +1,67 @@
+name: RP6 Android debug APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - rp6/back-button-experiment
+    paths:
+      - 'Source/Android/**'
+      - 'Source/Core/**'
+      - 'Source/Android/app/**'
+      - 'CMakeLists.txt'
+      - 'CMake/**'
+      - '.github/workflows/rp6-android-debug.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build Dolphin Debug (Android)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - name: Checkout Dolphin and its submodules
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          fetch-depth: 0
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      # GitHub's Ubuntu runner already includes an Android SDK. The setup-android
+      # action currently attempts to install the removed legacy "tools" package.
+      - name: Install Dolphin Android SDK requirements
+        shell: bash
+        run: |
+          SDK_ROOT="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          SDKMANAGER="$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
+          test -x "$SDKMANAGER"
+          yes | "$SDKMANAGER" --licenses > /dev/null || true
+          # API 37 is published as android-37.0, not android-37.
+          # Canary channel includes the Android 17 platform and newer NDK packages.
+          "$SDKMANAGER" --channel=3 --install \
+            "platforms;android-37.0" \
+            "build-tools;36.0.0" \
+            "ndk;30.0.15729638" \
+            "cmake;3.31.6"
+
+      - name: Build debug APK
+        working-directory: Source/Android
+        shell: bash
+        run: |
+          chmod +x ./gradlew
+          ./gradlew :app:assembleDebug --stacktrace --no-daemon
+
+      - name: Publish installable APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: dolphin-rp6-debug
+          path: Source/Android/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+          retention-days: 14
