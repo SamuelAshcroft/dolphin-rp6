@@ -205,7 +205,6 @@ class EmulationActivity : AppCompatActivity(), ThemeProvider {
             launchSystemMenu = intent.getBooleanExtra(EXTRA_SYSTEM_MENU, false)
             hasUserPausedEmulation =
                 intent.getBooleanExtra(EXTRA_USER_PAUSED_EMULATION, false)
-            menuToastShown = false
             isActivityRecreated = false
         } else {
             isActivityRecreated = true
