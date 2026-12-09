@@ -34,14 +34,16 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
-
-      - name: Accept licenses and install Android build tools
+      # GitHub's Ubuntu runner already includes an Android SDK. The setup-android
+      # action currently attempts to install the removed legacy "tools" package.
+      - name: Install Dolphin Android SDK requirements
         shell: bash
         run: |
-          sdkmanager --licenses < /dev/null || true
-          sdkmanager --install \
+          SDK_ROOT="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          SDKMANAGER="$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
+          test -x "$SDKMANAGER"
+          yes | "$SDKMANAGER" --licenses > /dev/null || true
+          "$SDKMANAGER" --install \
             "platforms;android-37" \
             "build-tools;36.0.0" \
             "ndk;30.0.15729638" \
