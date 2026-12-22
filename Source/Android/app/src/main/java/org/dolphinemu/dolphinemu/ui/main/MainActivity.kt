@@ -2,12 +2,14 @@
 
 package org.dolphinemu.dolphinemu.ui.main
 
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Bundle
 import android.view.Menu
 import android.view.MenuItem
 import android.view.View
 import android.view.ViewGroup.MarginLayoutParams
+import android.widget.Toast
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
@@ -79,6 +81,7 @@ class MainActivity : AppCompatActivity(), MainView, OnRefreshListener, ThemeProv
 
         // Stuff in this block only happens when this activity is newly created (i.e. not a rotation)
         if (savedInstanceState == null) {
+            showLaunchDiagnostic(intent, "new activity")
             StartupHandler.HandleInit(this)
             AfterDirectoryInitializationRunner().runWithLifecycle(this) {
                 ThemeHelper.setCorrectTheme(this)
@@ -88,6 +91,23 @@ class MainActivity : AppCompatActivity(), MainView, OnRefreshListener, ThemeProv
             AfterDirectoryInitializationRunner()
                 .runWithLifecycle(this) { setPlatformTabsAndStartGameFileCacheService() }
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        showLaunchDiagnostic(intent, "existing activity")
+    }
+
+    private fun showLaunchDiagnostic(intent: Intent, delivery: String) {
+        // Temporary on-device trace for the Console Launcher handoff experiment.
+        val payload = when {
+            intent.clipData != null -> "game URI list"
+            intent.data != null -> "game URI"
+            intent.hasExtra("AutoStartFiles") -> "game path list"
+            intent.hasExtra("AutoStartFile") -> "game path"
+            else -> "no game payload"
+        }
+        Toast.makeText(this, "RP6 launch: $delivery\n$payload", Toast.LENGTH_LONG).show()
     }
 
     override fun onResume() {
