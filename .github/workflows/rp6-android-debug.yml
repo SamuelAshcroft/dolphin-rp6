@@ -9,6 +9,7 @@ on:
       - 'Source/Android/**'
       - 'Source/Core/**'
       - 'Source/Android/app/**'
+      - 'Data/Sys/**'
       - 'CMakeLists.txt'
       - 'CMake/**'
       - '.github/workflows/rp6-android-debug.yml'
@@ -51,12 +52,28 @@ jobs:
             "ndk;30.0.15729638" \
             "cmake;3.31.6"
 
+      # Gradle can merge assets before CMake populates this directory on a clean runner.
+      - name: Stage Dolphin system assets
+        run: |
+          mkdir -p Source/Android/app/src/main/assets
+          cp -a Data/Sys Source/Android/app/src/main/assets/
+          rm -rf Source/Android/app/src/main/assets/Sys/Themes
+
       - name: Build debug APK
         working-directory: Source/Android
         shell: bash
         run: |
           chmod +x ./gradlew
           ./gradlew :app:assembleDebug --stacktrace --no-daemon
+
+      - name: Verify bundled GameCube fonts
+        shell: bash
+        run: |
+          for apk in Source/Android/app/build/outputs/apk/debug/*.apk; do
+            for font in font_western.bin font_japanese.bin; do
+              unzip -p "$apk" "assets/Sys/GC/$font" | cmp - "Data/Sys/GC/$font"
+            done
+          done
 
       - name: Publish installable APK
         uses: actions/upload-artifact@v4
